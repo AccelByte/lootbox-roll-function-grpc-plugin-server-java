@@ -1,11 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JSON logs to stdout, one object per line, with the fields every Extend app writes: timestamp,
+  level, message, trace_id and span_id.
+
+  The app does not set trace_id and span_id: the OpenTelemetry javaagent puts them on the MDC
+  while a span is current, and the mdc provider below writes them. Lines written outside a
+  request have neither field. Only the MDC keys listed below are written, which keeps unrelated
+  framework MDC entries out of the logs; add a key here when the app logs a new field.
+
+  The log level comes from LOG_LEVEL (default INFO).
+-->
 <configuration>
-    <appender name="consoleAppender" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder class="net.logstash.logback.encoder.LogstashEncoder"/>
+
+    <appender name="json" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp>
+                    <fieldName>timestamp</fieldName>
+                    <pattern>yyyy-MM-dd'T'HH:mm:ss.SSSXXX</pattern>
+                    <timeZone>UTC</timeZone>
+                </timestamp>
+
+                <logLevel>
+                    <fieldName>level</fieldName>
+                </logLevel>
+
+                <message>
+                    <fieldName>message</fieldName>
+                </message>
+
+                <loggerName>
+                    <fieldName>logger</fieldName>
+                    <shortenedLoggerNameLength>40</shortenedLoggerNameLength>
+                </loggerName>
+
+                <mdc>
+                    <includeMdcKeyName>trace_id</includeMdcKeyName>
+                    <includeMdcKeyName>span_id</includeMdcKeyName>
+                    <includeMdcKeyName>error</includeMdcKeyName>
+                    <includeMdcKeyName>ags.namespace</includeMdcKeyName>
+                    <includeMdcKeyName>ags.user.id</includeMdcKeyName>
+                    <includeMdcKeyName>ags.trace_id</includeMdcKeyName>
+                    <includeMdcKeyName>extend.operation</includeMdcKeyName>
+                    <includeMdcKeyName>rpc.method</includeMdcKeyName>
+                </mdc>
+
+                <stackTrace>
+                    <fieldName>stack_trace</fieldName>
+                </stackTrace>
+            </providers>
+        </encoder>
     </appender>
-    <logger name="net.accelbyte" additivity="false" level="info">
-        <appender-ref ref="consoleAppender"/>
-    </logger>
-    <root level="info">
-        <appender-ref ref="consoleAppender"/>
+
+    <root level="${LOG_LEVEL:-INFO}">
+        <appender-ref ref="json"/>
     </root>
+
 </configuration>

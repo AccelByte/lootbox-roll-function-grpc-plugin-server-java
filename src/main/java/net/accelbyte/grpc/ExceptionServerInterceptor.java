@@ -7,6 +7,7 @@ import io.grpc.ServerCallHandler;
 import io.grpc.ServerInterceptor;
 import io.grpc.Status;
 import lombok.extern.slf4j.Slf4j;
+import net.accelbyte.observability.Obs;
 import org.lognet.springboot.grpc.GRpcGlobalInterceptor;
 import org.springframework.core.annotation.Order;
 
@@ -37,7 +38,6 @@ public class ExceptionServerInterceptor implements ServerInterceptor {
                 super.onHalfClose();
             } catch (RuntimeException ex) {
                 handleException(ex, serverCall, metadata);
-                throw ex;
             }
         }
 
@@ -47,15 +47,17 @@ public class ExceptionServerInterceptor implements ServerInterceptor {
                 super.onReady();
             } catch (RuntimeException ex) {
                 handleException(ex, serverCall, metadata);
-                throw ex;
             }
         }
 
+        // Reports the exception once and closes the call with a matching status. The exception is
+        // not rethrown: the call is already closed, and gRPC would only log it a second time.
         private void handleException(RuntimeException exception, ServerCall<ReqT, RespT> serverCall, Metadata metadata) {
-            log.error("Exception caught", exception);
             if (exception instanceof IllegalArgumentException) {
+                Obs.recordClientError(log, exception, "invalid argument");
                 serverCall.close(Status.INVALID_ARGUMENT.withDescription(exception.getMessage()), metadata);
             } else {
+                Obs.recordError(log, exception, "unhandled exception");
                 serverCall.close(Status.UNKNOWN, metadata);
             }
         }
