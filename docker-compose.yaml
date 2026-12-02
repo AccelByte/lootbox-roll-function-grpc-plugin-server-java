@@ -10,11 +10,13 @@ services:
       - AB_BASE_URL=${AB_BASE_URL}
       - AB_NAMESPACE=${AB_NAMESPACE}
       - PLUGIN_GRPC_SERVER_AUTH_ENABLED
-      - OTEL_EXPORTER_ZIPKIN_ENDPOINT=http://host.docker.internal:9411/api/v2/spans
-      - OTEL_TRACES_EXPORTER=zipkin
-      - OTEL_METRICS_EXPORTER=none
-      - OTEL_SERVICE_NAME=LootBoxRollFunctionGrpcPluginServerJava
-      - OTEL_PROPAGATORS=b3multi
+      - OTEL_SERVICE_NAME
+      # Tracing stays disabled until this is set to a reachable OTLP collector endpoint.
+      - OTEL_EXPORTER_OTLP_ENDPOINT
+      - OTEL_EXPORTER_OTLP_PROTOCOL
+      - DEPLOYMENT_ENVIRONMENT
+      - APP_VERSION
+      - LOG_LEVEL
     extra_hosts:
       - host.docker.internal:host-gateway
     # logging:

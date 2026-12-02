@@ -24,8 +24,9 @@ public class DebugLoggerServerInterceptor implements ServerInterceptor {
     public <ReqT, RespT> ServerCall.Listener<ReqT> interceptCall(ServerCall<ReqT, RespT> call, Metadata headers,
             ServerCallHandler<ReqT, RespT> next) {
         if (enabled) {
+            // Only header names are logged: header values include the caller's access token.
             log.info("Request path: {}", call.getMethodDescriptor().getFullMethodName());
-            log.info("Request headers: {}}", headers);
+            log.info("Request headers: {}", headers.keys());
         }
 
         return new ForwardingServerCallListener.SimpleForwardingServerCallListener<ReqT>(
@@ -35,32 +36,16 @@ public class DebugLoggerServerInterceptor implements ServerInterceptor {
                     public void sendHeaders(Metadata responseHeaders) {
                         if (enabled) {
                             log.info("Response path: {}", call.getMethodDescriptor().getFullMethodName());
-                            log.info("Response headers: {}}", responseHeaders);
+                            log.info("Response headers: {}", responseHeaders.keys());
                         }
                         super.sendHeaders(responseHeaders);
-                    }
-
-                    @Override
-                    public void sendMessage(RespT message) {
-                        if (enabled) {
-                            log.info("Response message: {}", message);
-                        }
-                        super.sendMessage(message);
                     }
                 }, headers)) {
 
             @Override
-            public void onMessage(ReqT message) {
-                if (enabled) {
-                    log.info("Request message: {}", message);
-                }
-                super.onMessage(message);
-            }
-
-            @Override
             public void onCancel() {
                 if (enabled) {
-                    log.info("Call cancelled: ", call.getMethodDescriptor().getFullMethodName());
+                    log.info("Call cancelled: {}", call.getMethodDescriptor().getFullMethodName());
                 }
                 super.onCancel();
             }
